@@ -1,0 +1,882 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#2d5a27">
+<title>Mata de Uchuvo</title>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"/>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;background:#f0f4ed;color:#1a2e1a;overscroll-behavior:none}
+:root{--gd:#2d5a27;--g:#3d7a35;--gl:#6aaa60;--red:#c0392b;--ora:#e67e22;--bg:#f0f4ed;--muted:#5a7a5a;--bdr:#c8dcc4;--sft:env(safe-area-inset-top,0px);--sfb:env(safe-area-inset-bottom,0px)}
+
+/* LOGIN */
+#screen-login{display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:100vh;background:var(--gd);padding:2rem;padding-top:calc(2rem + var(--sft))}
+.login-logo{font-size:3.5rem;margin-bottom:.6rem}
+.login-title{color:#fff;font-size:1.5rem;font-weight:700}
+.login-sub{color:rgba(255,255,255,.65);font-size:.9rem;margin-bottom:1.75rem}
+.login-card{background:#fff;border-radius:16px;padding:1.5rem;width:100%;max-width:360px}
+.login-card input{display:block;width:100%;padding:.75rem 1rem;border:1.5px solid var(--bdr);border-radius:10px;font-size:1rem;margin-bottom:.75rem}
+.login-card input:focus{outline:none;border-color:var(--g)}
+.btn-primary{width:100%;padding:.875rem;background:var(--gd);color:#fff;border:none;border-radius:10px;font-size:1rem;font-weight:600;cursor:pointer}
+.login-err{color:var(--red);font-size:.85rem;margin-top:.5rem;text-align:center;min-height:1.2rem}
+
+/* APP SHELL */
+#app{display:none;flex-direction:column;height:100vh}
+#app.visible{display:flex}
+.app-hdr{background:var(--gd);color:#fff;flex-shrink:0;padding:.75rem 1rem;padding-top:calc(.75rem + var(--sft));display:flex;align-items:center;justify-content:space-between}
+.app-hdr h1{font-size:1.05rem;font-weight:700}
+.icon-btn{background:none;border:none;color:#fff;font-size:1.4rem;cursor:pointer;padding:.2rem .4rem}
+.app-content{flex:1;overflow:hidden;position:relative}
+
+/* BOTTOM NAV */
+#bottom-nav{display:flex;background:#fff;border-top:1px solid var(--bdr);flex-shrink:0;padding-bottom:var(--sfb)}
+.nav-btn{flex:1;display:flex;flex-direction:column;align-items:center;gap:.15rem;padding:.5rem .25rem;background:none;border:none;cursor:pointer;color:var(--muted);font-size:.68rem;font-weight:500}
+.nav-icon{font-size:1.35rem}
+.nav-btn.active{color:var(--gd)}
+
+/* TAB PANELS */
+.tab-panel{display:none;height:100%;overflow-y:auto;-webkit-overflow-scrolling:touch}
+.tab-panel.active{display:block}
+#tab-mapa.active{display:flex}
+#map{flex:1;width:100%}
+.tab-content{padding:1rem}
+
+/* SEARCH & FILTERS */
+.search-bar{display:flex;gap:.5rem;margin-bottom:.75rem}
+.search-bar input{flex:1;padding:.6rem .875rem;border:1.5px solid var(--bdr);border-radius:10px;font-size:.95rem;background:#fff}
+.search-bar input:focus{outline:none;border-color:var(--g)}
+.filter-row{display:flex;gap:.5rem;margin-bottom:.875rem;flex-wrap:wrap}
+.chip{padding:.3rem .7rem;border-radius:20px;border:1.5px solid var(--bdr);background:#fff;font-size:.78rem;cursor:pointer;color:var(--muted);white-space:nowrap}
+.chip.active{background:var(--gd);color:#fff;border-color:var(--gd)}
+.list-meta{font-size:.78rem;color:var(--muted);margin-bottom:.75rem}
+.list-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:.75rem}
+
+/* TREE CARDS */
+.tree-card{background:#fff;border-radius:12px;padding:.875rem 1rem;margin-bottom:.625rem;box-shadow:0 1px 4px rgba(0,0,0,.07);cursor:pointer;display:flex;align-items:center;gap:.875rem}
+.tree-card:active{background:#f6fbf5}
+.dot{width:11px;height:11px;border-radius:50%;flex-shrink:0}
+.dot.alta{background:var(--red)}.dot.media{background:var(--ora)}.dot.baja{background:var(--gl)}.dot.ninguna{background:#bbb}
+.tree-info{flex:1;min-width:0}
+.tree-nombre{font-weight:600;font-size:.92rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tree-esp{font-size:.78rem;color:var(--muted);font-style:italic}
+.tree-meta{font-size:.72rem;color:var(--muted);margin-top:.15rem}
+.arrow{color:var(--bdr);font-size:1.3rem;flex-shrink:0}
+
+/* TASK CARDS */
+.task-card{background:#fff;border-radius:12px;padding:.8rem 1rem;margin-bottom:.5rem;box-shadow:0 1px 4px rgba(0,0,0,.07);display:flex;align-items:flex-start;gap:.75rem}
+.task-check{width:22px;height:22px;border-radius:50%;border:2px solid var(--bdr);flex-shrink:0;cursor:pointer;display:flex;align-items:center;justify-content:center;font-size:.8rem;margin-top:.1rem}
+.task-check.done{background:var(--gl);border-color:var(--gl);color:#fff}
+.task-body{flex:1;min-width:0}
+.task-tipo{font-size:.68rem;font-weight:700;text-transform:uppercase;letter-spacing:.05em;color:var(--g);margin-bottom:.15rem}
+.task-desc{font-size:.88rem;font-weight:500}
+.task-tree{font-size:.75rem;color:var(--muted);margin-top:.15rem;cursor:pointer}
+.task-fecha{font-size:.72rem;color:var(--muted);margin-top:.2rem}
+.task-fecha.vencida{color:var(--red)}
+.task-del{background:none;border:none;color:#ccc;cursor:pointer;font-size:1.1rem;padding:.25rem;flex-shrink:0}
+
+/* FORMS */
+.form-section{padding:1rem 1rem 4rem}
+.form-group{margin-bottom:.875rem}
+.form-label{display:block;font-size:.73rem;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.05em;margin-bottom:.35rem}
+.form-input,.form-select,.form-textarea{width:100%;padding:.7rem .875rem;border:1.5px solid var(--bdr);border-radius:10px;font-size:.95rem;background:#fff;color:#1a2e1a;-webkit-appearance:none;appearance:none}
+.form-input:focus,.form-select:focus,.form-textarea:focus{outline:none;border-color:var(--g)}
+.form-textarea{min-height:80px;resize:vertical;font-family:inherit}
+.form-row{display:grid;grid-template-columns:1fr 1fr;gap:.75rem}
+.gps-btn{display:flex;align-items:center;gap:.5rem;padding:.7rem .875rem;background:#f0f4ed;border:1.5px dashed var(--g);border-radius:10px;color:var(--gd);font-size:.9rem;cursor:pointer;width:100%;font-weight:500}
+.photo-drop{border:2px dashed var(--bdr);border-radius:12px;padding:1.25rem;text-align:center;cursor:pointer;background:#fafcf9;color:var(--muted);font-size:.88rem}
+.photo-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:.4rem;margin-top:.625rem}
+.photo-wrap{position:relative}
+.photo-thumb{width:100%;aspect-ratio:1;object-fit:cover;border-radius:8px;display:block}
+.photo-rm{position:absolute;top:2px;right:2px;background:rgba(0,0,0,.6);color:#fff;border:none;border-radius:50%;width:20px;height:20px;font-size:.65rem;cursor:pointer}
+.btn-submit{width:100%;padding:.95rem;background:var(--gd);color:#fff;border:none;border-radius:12px;font-size:1rem;font-weight:600;cursor:pointer;margin-top:.5rem}
+.btn-submit:disabled{background:#bbb}
+.btn-sec{padding:.6rem 1.1rem;background:#fff;border:1.5px solid var(--bdr);border-radius:10px;font-size:.9rem;cursor:pointer;color:#1a2e1a}
+
+/* DETAIL SCREEN */
+#screen-detalle{display:none;position:fixed;inset:0;z-index:100;background:var(--bg);flex-direction:column}
+#screen-detalle.active{display:flex}
+.detail-hdr{background:var(--gd);color:#fff;flex-shrink:0;padding:.75rem 1rem;padding-top:calc(.75rem + var(--sft));display:flex;align-items:center;gap:.75rem}
+.detail-hdr h2{font-size:.98rem;font-weight:700;flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.detail-body{flex:1;overflow-y:auto;padding:1rem 1rem 3rem;-webkit-overflow-scrolling:touch}
+.detail-photos{display:grid;grid-template-columns:repeat(3,1fr);gap:.4rem;margin-bottom:.75rem}
+.detail-photo{width:100%;aspect-ratio:1;object-fit:cover;border-radius:10px;cursor:pointer}
+.photo-empty{aspect-ratio:1;border-radius:10px;background:#e4ede1;display:flex;align-items:center;justify-content:center;font-size:2rem;color:var(--muted)}
+.add-photo-btn{width:100%;padding:.6rem;background:#f0f4ed;border:1.5px dashed var(--g);border-radius:10px;color:var(--gd);cursor:pointer;font-size:.85rem;margin-bottom:.875rem}
+.info-grid{display:grid;grid-template-columns:1fr 1fr;gap:.625rem;margin-bottom:.875rem}
+.info-block{background:#fff;border-radius:10px;padding:.625rem .75rem}
+.info-lbl{font-size:.67rem;color:var(--muted);font-weight:700;text-transform:uppercase;letter-spacing:.04em}
+.info-val{font-size:.88rem;font-weight:600;margin-top:.1rem}
+.info-val.alta{color:var(--red)}.info-val.media{color:var(--ora)}.info-val.baja{color:var(--g)}
+.sec-title{font-size:.72rem;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.05em;margin:.875rem 0 .4rem}
+.notas-box{background:#fff;border-radius:10px;padding:.75rem;font-size:.88rem;line-height:1.55}
+.detail-acts{display:flex;gap:.625rem;margin-top:1rem}
+
+/* MODAL */
+.modal-bg{display:none;position:fixed;inset:0;z-index:200;background:rgba(0,0,0,.45);align-items:flex-end}
+.modal-bg.active{display:flex}
+.modal-sheet{background:#fff;border-radius:16px 16px 0 0;padding:1.25rem 1rem;padding-bottom:calc(1.25rem + var(--sfb));width:100%;max-height:92vh;overflow-y:auto}
+.modal-title{font-size:1.05rem;font-weight:700;margin-bottom:1rem}
+
+/* EMPTY STATE */
+.empty{text-align:center;padding:3rem 1rem;color:var(--muted)}
+.empty-icon{font-size:2.5rem;margin-bottom:.75rem}
+.empty p{font-size:.9rem}
+
+/* TOAST */
+#toast{position:fixed;bottom:72px;left:50%;transform:translateX(-50%);background:#222;color:#fff;padding:.65rem 1.1rem;border-radius:10px;font-size:.88rem;z-index:999;display:none;white-space:nowrap;pointer-events:none}
+
+/* PHOTO VIEWER */
+#photo-viewer{display:none;position:fixed;inset:0;background:#000;z-index:500;align-items:center;justify-content:center}
+#photo-viewer.active{display:flex}
+#pv-img{max-width:100%;max-height:100%;object-fit:contain}
+#pv-close{position:absolute;top:calc(1rem + var(--sft));right:1rem;color:#fff;font-size:2rem;cursor:pointer;background:none;border:none}
+</style>
+</head>
+<body>
+
+<!-- LOGIN -->
+<div id="screen-login">
+  <div class="login-logo">🌳</div>
+  <div class="login-title">Mata de Uchuvo</div>
+  <div class="login-sub">Censo arbóreo</div>
+  <div class="login-card">
+    <input id="login-email"    type="email"    placeholder="Correo electrónico" autocomplete="email">
+    <input id="login-password" type="password" placeholder="Contraseña"         autocomplete="current-password">
+    <button class="btn-primary" onclick="doLogin()">Ingresar</button>
+    <div id="login-err" class="login-err"></div>
+  </div>
+</div>
+
+<!-- APP -->
+<div id="app">
+  <div class="app-hdr">
+    <h1>🌳 Mata de Uchuvo</h1>
+    <button class="icon-btn" onclick="doLogout()" title="Cerrar sesión">⏻</button>
+  </div>
+  <div class="app-content">
+
+    <!-- MAPA -->
+    <div id="tab-mapa" class="tab-panel active"><div id="map"></div></div>
+
+    <!-- ÁRBOLES -->
+    <div id="tab-arboles" class="tab-panel">
+      <div class="tab-content">
+        <div class="search-bar">
+          <input type="search" placeholder="Buscar árbol o especie…" oninput="treeSearch=this.value.toLowerCase();renderTrees()">
+        </div>
+        <div class="filter-row">
+          <div class="chip active" data-tf="todas"  onclick="setTreeFilter('todas')">Todas</div>
+          <div class="chip"        data-tf="alta"   onclick="setTreeFilter('alta')">🔴 Urgente</div>
+          <div class="chip"        data-tf="media"  onclick="setTreeFilter('media')">🟠 Media</div>
+          <div class="chip"        data-tf="baja"   onclick="setTreeFilter('baja')">🟢 Baja</div>
+        </div>
+        <div class="list-meta" id="tree-count"></div>
+        <div id="tree-list"></div>
+      </div>
+    </div>
+
+    <!-- TAREAS -->
+    <div id="tab-tareas" class="tab-panel">
+      <div class="tab-content">
+        <div class="list-header">
+          <div class="list-meta" id="task-count" style="margin:0"></div>
+          <button onclick="openTaskModal(null)" style="background:var(--gd);color:#fff;border:none;padding:.4rem .9rem;border-radius:8px;font-size:.83rem;cursor:pointer">+ Nueva tarea</button>
+        </div>
+        <div class="filter-row">
+          <div class="chip active" data-taskf="pendientes"  onclick="setTaskFilter('pendientes')">Pendientes</div>
+          <div class="chip"        data-taskf="completadas" onclick="setTaskFilter('completadas')">Completadas</div>
+          <div class="chip"        data-taskf="todas"       onclick="setTaskFilter('todas')">Todas</div>
+        </div>
+        <div id="task-list"></div>
+      </div>
+    </div>
+
+    <!-- AGREGAR -->
+    <div id="tab-agregar" class="tab-panel">
+      <div class="form-section">
+        <h2 style="font-size:1rem;font-weight:700;margin-bottom:1rem">Agregar árbol</h2>
+        <form id="add-form" onsubmit="submitTree(event)">
+          <div class="form-group">
+            <label class="form-label">Nombre común *</label>
+            <input class="form-input" id="a-nombre" required placeholder="ej. Aliso andino">
+          </div>
+          <div class="form-group">
+            <label class="form-label">Nombre científico</label>
+            <input class="form-input" id="a-especie" placeholder="ej. Alnus acuminata">
+          </div>
+          <div class="form-group">
+            <label class="form-label">Ubicación GPS</label>
+            <button type="button" class="gps-btn" id="gps-btn" onclick="getGPS()">📍 Usar ubicación actual</button>
+            <div class="form-row" style="margin-top:.5rem">
+              <input class="form-input" id="a-lat" type="number" step="any" placeholder="Latitud">
+              <input class="form-input" id="a-lng" type="number" step="any" placeholder="Longitud">
+            </div>
+            <input class="form-input" id="a-alt" type="number" step="any" placeholder="Altitud (m.s.n.m.)" style="margin-top:.5rem">
+          </div>
+          <div class="form-row">
+            <div class="form-group">
+              <label class="form-label">Urgencia</label>
+              <select class="form-select" id="a-urgencia">
+                <option value="baja">🟢 Baja</option>
+                <option value="media" selected>🟠 Media</option>
+                <option value="alta">🔴 Alta</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label class="form-label">Estado</label>
+              <select class="form-select" id="a-estado">
+                <option value="sano">Sano</option>
+                <option value="enfermo">Enfermo</option>
+                <option value="muerto">Muerto</option>
+                <option value="desconocido" selected>Desconocido</option>
+              </select>
+            </div>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Rol sintrópico</label>
+            <select class="form-select" id="a-rol">
+              <option value="dosel">Dosel (estrato alto)</option>
+              <option value="subdosel">Subdosel (estrato medio)</option>
+              <option value="sotobosque">Sotobosque</option>
+              <option value="arbol_soporte">Árbol de soporte (chop &amp; drop)</option>
+              <option value="fijador_nitrogeno">Fijador de nitrógeno</option>
+              <option value="frutal_nativo">Frutal nativo</option>
+              <option value="frutal_introducido">Frutal introducido</option>
+              <option value="ornamental">Ornamental</option>
+              <option value="seto_vivo">Seto vivo</option>
+              <option value="invasora">Invasora (a controlar)</option>
+              <option value="desconocido" selected>Desconocido</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Confianza en la identificación</label>
+            <select class="form-select" id="a-confianza">
+              <option value="alta" selected>Alta (confirmada en campo)</option>
+              <option value="media">Media (probable)</option>
+              <option value="baja">Baja (tentativa)</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Notas / observaciones</label>
+            <textarea class="form-textarea" id="a-notas" placeholder="Estado fitosanitario, rasgos observados, alertas…"></textarea>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Fotos</label>
+            <div class="photo-drop" onclick="document.getElementById('photo-inp').click()">📷 Tomar foto o seleccionar de galería</div>
+            <input type="file" id="photo-inp" accept="image/*" multiple style="display:none" onchange="onPhotoSelect(event)">
+            <div class="photo-grid" id="photo-preview"></div>
+          </div>
+          <button type="submit" class="btn-submit" id="submit-btn">Guardar árbol</button>
+        </form>
+      </div>
+    </div>
+
+  </div><!-- /app-content -->
+
+  <nav id="bottom-nav">
+    <button class="nav-btn active" data-tab="mapa"    onclick="switchTab('mapa')">   <span class="nav-icon">🗺️</span>Mapa</button>
+    <button class="nav-btn"        data-tab="arboles" onclick="switchTab('arboles')"><span class="nav-icon">🌳</span>Árboles</button>
+    <button class="nav-btn"        data-tab="tareas"  onclick="switchTab('tareas')"> <span class="nav-icon">✅</span>Tareas</button>
+    <button class="nav-btn"        data-tab="agregar" onclick="switchTab('agregar')"><span class="nav-icon">➕</span>Agregar</button>
+  </nav>
+</div>
+
+<!-- DETALLE ÁRBOL -->
+<div id="screen-detalle">
+  <div class="detail-hdr">
+    <button class="icon-btn" onclick="closeDetail()">‹</button>
+    <h2 id="d-title"></h2>
+    <button class="icon-btn" onclick="openTaskModal(currentTreeId)">+ Tarea</button>
+  </div>
+  <div class="detail-body">
+    <div class="detail-photos" id="d-photos"></div>
+    <button class="add-photo-btn" onclick="document.getElementById('photo-det-inp').click()">📷 Agregar fotos a este árbol</button>
+    <input type="file" id="photo-det-inp" accept="image/*" multiple style="display:none" onchange="addPhotosToTree(event)">
+
+    <div class="info-grid">
+      <div class="info-block" style="grid-column:1/-1">
+        <div class="info-lbl">Especie</div>
+        <div class="info-val" id="d-especie" style="font-style:italic;font-size:.82rem"></div>
+      </div>
+      <div class="info-block"><div class="info-lbl">Urgencia</div><div class="info-val" id="d-urgencia"></div></div>
+      <div class="info-block"><div class="info-lbl">Estado</div><div class="info-val" id="d-estado"></div></div>
+      <div class="info-block"><div class="info-lbl">Altitud</div><div class="info-val" id="d-altitud"></div></div>
+      <div class="info-block"><div class="info-lbl">ID inventario</div><div class="info-val" id="d-id"></div></div>
+      <div class="info-block"><div class="info-lbl">Rol sintrópico</div><div class="info-val" id="d-rol" style="font-size:.8rem"></div></div>
+      <div class="info-block"><div class="info-lbl">Confianza ID</div><div class="info-val" id="d-confianza"></div></div>
+    </div>
+
+    <div class="sec-title">Notas</div>
+    <div class="notas-box" id="d-notas"></div>
+    <div class="sec-title">Tareas</div>
+    <div id="d-tasks"></div>
+    <div class="detail-acts">
+      <button class="btn-sec" onclick="editTree(currentTreeId)">✏️ Editar</button>
+      <button class="btn-sec" style="color:var(--red);border-color:#fcc" onclick="deleteTree(currentTreeId)">🗑 Eliminar</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL: NUEVA TAREA -->
+<div id="modal-task" class="modal-bg" onclick="if(event.target===this)closeTaskModal()">
+  <div class="modal-sheet">
+    <div class="modal-title">Nueva tarea</div>
+    <form id="task-form" onsubmit="submitTask(event)">
+      <input type="hidden" id="t-tree-id">
+      <div class="form-group">
+        <label class="form-label">Árbol</label>
+        <div id="t-tree-display" style="padding:.5rem .75rem;background:#f0f4ed;border-radius:8px;font-size:.9rem"></div>
+        <select class="form-select" id="t-tree-sel" style="display:none;margin-top:.4rem" onchange="document.getElementById('t-tree-id').value=this.value">
+          <option value="">Selecciona un árbol…</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Tipo</label>
+        <select class="form-select" id="t-tipo">
+          <option value="poda">✂️ Poda</option>
+          <option value="siembra">🌱 Siembra / trasplante</option>
+          <option value="revision">🔍 Revisión / diagnóstico</option>
+          <option value="tratamiento">💊 Tratamiento fitosanitario</option>
+          <option value="fertilizacion">🌿 Fertilización / abono</option>
+          <option value="cosecha">🍎 Cosecha</option>
+          <option value="riego">💧 Riego especial</option>
+          <option value="otro">📋 Otro</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Descripción *</label>
+        <input class="form-input" id="t-desc" required placeholder="¿Qué hay que hacer?">
+      </div>
+      <div class="form-group">
+        <label class="form-label">Fecha programada</label>
+        <input class="form-input" type="date" id="t-fecha">
+      </div>
+      <div class="form-group">
+        <label class="form-label">Notas adicionales</label>
+        <textarea class="form-textarea" id="t-notas" style="min-height:56px" placeholder="Opcional…"></textarea>
+      </div>
+      <div style="display:flex;gap:.75rem">
+        <button type="button" class="btn-sec" onclick="closeTaskModal()">Cancelar</button>
+        <button type="submit" class="btn-submit" style="margin-top:0">Guardar tarea</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- MODAL: EDITAR ÁRBOL -->
+<div id="modal-edit" class="modal-bg" onclick="if(event.target===this)closeEditModal()">
+  <div class="modal-sheet">
+    <div class="modal-title">Editar árbol</div>
+    <form id="edit-form" onsubmit="submitEdit(event)">
+      <input type="hidden" id="e-id">
+      <div class="form-group"><label class="form-label">Nombre común *</label><input class="form-input" id="e-nombre" required></div>
+      <div class="form-group"><label class="form-label">Nombre científico</label><input class="form-input" id="e-especie"></div>
+      <div class="form-row">
+        <div class="form-group">
+          <label class="form-label">Urgencia</label>
+          <select class="form-select" id="e-urgencia">
+            <option value="baja">🟢 Baja</option><option value="media">🟠 Media</option><option value="alta">🔴 Alta</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Estado</label>
+          <select class="form-select" id="e-estado">
+            <option value="sano">Sano</option><option value="enfermo">Enfermo</option><option value="muerto">Muerto</option><option value="desconocido">Desconocido</option>
+          </select>
+        </div>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Rol sintrópico</label>
+        <select class="form-select" id="e-rol">
+          <option value="dosel">Dosel</option><option value="subdosel">Subdosel</option><option value="sotobosque">Sotobosque</option>
+          <option value="arbol_soporte">Árbol de soporte</option><option value="fijador_nitrogeno">Fijador de nitrógeno</option>
+          <option value="frutal_nativo">Frutal nativo</option><option value="frutal_introducido">Frutal introducido</option>
+          <option value="ornamental">Ornamental</option><option value="seto_vivo">Seto vivo</option>
+          <option value="invasora">Invasora</option><option value="desconocido">Desconocido</option>
+        </select>
+      </div>
+      <div class="form-group"><label class="form-label">Notas</label><textarea class="form-textarea" id="e-notas"></textarea></div>
+      <div style="display:flex;gap:.75rem">
+        <button type="button" class="btn-sec" onclick="closeEditModal()">Cancelar</button>
+        <button type="submit" class="btn-submit" style="margin-top:0">Guardar cambios</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- PHOTO VIEWER -->
+<div id="photo-viewer" onclick="closePV()">
+  <button id="pv-close" onclick="closePV()">✕</button>
+  <img id="pv-img" src="">
+</div>
+<div id="toast"></div>
+
+<!-- FIREBASE -->
+<script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-firestore-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-storage-compat.js"></script>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script>
+// ════════════════════════════════════════════════════
+//  ⚙️  PASO 1 — Pega aquí tu configuración de Firebase
+//  (console.firebase.google.com → tu proyecto →
+//   Configuración del proyecto → Tus aplicaciones → SDK)
+// ════════════════════════════════════════════════════
+const firebaseConfig = {
+  apiKey:            "PEGAR-API-KEY",
+  authDomain:        "PEGAR-AUTH-DOMAIN",
+  projectId:         "PEGAR-PROJECT-ID",
+  storageBucket:     "PEGAR-STORAGE-BUCKET",
+  messagingSenderId: "PEGAR-SENDER-ID",
+  appId:             "PEGAR-APP-ID"
+};
+// ════════════════════════════════════════════════════
+
+firebase.initializeApp(firebaseConfig);
+const auth    = firebase.auth();
+const db      = firebase.firestore();
+const storage = firebase.storage();
+db.enablePersistence({ synchronizeTabs:true }).catch(()=>{});
+
+// Estado global
+let currentUser   = null;
+let trees         = [];
+let tasks         = [];
+let map           = null;
+let markers       = {};
+let currentTreeId = null;
+let pendingFiles  = [];
+let treeFilter    = 'todas';
+let taskFilter    = 'pendientes';
+let treeSearch    = '';
+
+// Datos semilla (14 árboles inventario v1)
+const SEED = [
+  {uch_id:'UCH-001',nombre_comun:'Ciprés / Pino romerón + alcaparro',nombre_cientifico:'Cupressus lusitanica / Podocarpus oleifolius + Senna multiglandulosa',latitud:4.95018148,longitud:-73.77818981,altitud_m:2895.4,urgencia:'media',estado:'sano',rol_sintropico:'subdosel',confianza:'media',notas:'Cluster multi-individuo — separar en campo. Mínimo 2-3 individuos distintos.'},
+  {uch_id:'UCH-002',nombre_comun:'Sietecueros + Acacia plateada (INVASORA)',nombre_cientifico:'Tibouchina lepidota + Acacia dealbata',latitud:4.95015833,longitud:-73.77811597,altitud_m:2893.2,urgencia:'alta',estado:'desconocido',rol_sintropico:'arbol_soporte',confianza:'media',notas:'ALERTA: Acacia dealbata es invasora australiana. Evaluar manejo urgente.'},
+  {uch_id:'UCH-003',nombre_comun:'Pirul / Molle',nombre_cientifico:'Schinus molle',latitud:4.95020139,longitud:-73.77809862,altitud_m:2893.7,urgencia:'baja',estado:'sano',rol_sintropico:'dosel',confianza:'media',notas:'Verificar si es nativo o introducido.'},
+  {uch_id:'UCH-004',nombre_comun:'Guamo / Cedro andino (a confirmar)',nombre_cientifico:'Inga sp. / Cedrela montana',latitud:4.95023796,longitud:-73.77812407,altitud_m:2893.8,urgencia:'media',estado:'desconocido',rol_sintropico:'desconocido',confianza:'baja',notas:'Si es Cedrela montana, proteger — especie amenazada VU.'},
+  {uch_id:'UCH-005',nombre_comun:'RETAMO ESPINOSO + Guadua',nombre_cientifico:'Cytisus scoparius + Guadua sp.',latitud:4.95027,longitud:-73.77816,altitud_m:2894.0,urgencia:'alta',estado:'desconocido',rol_sintropico:'invasora',confianza:'media',notas:'ALERTA CRÍTICA: Posible retamo espinoso. Arrancar ANTES de que florezca. NO quemar.'},
+  {uch_id:'UCH-006',nombre_comun:'Laurel negro',nombre_cientifico:'Nectandra sp. / Ocotea sp.',latitud:4.95031,longitud:-73.77820,altitud_m:2895.0,urgencia:'media',estado:'desconocido',rol_sintropico:'dosel',confianza:'baja',notas:'Identificación incierta. Nativa valiosa si se confirma.'},
+  {uch_id:'UCH-007',nombre_comun:'Arrayán + aguacatillo',nombre_cientifico:'Myrcianthes leucoxyla + Persea sp.',latitud:4.95034,longitud:-73.77825,altitud_m:2895.5,urgencia:'media',estado:'sano',rol_sintropico:'frutal_nativo',confianza:'media',notas:'Cluster de dos individuos. Ambas nativas. Arrayán prioritario para aves.'},
+  {uch_id:'UCH-008',nombre_comun:'Zona ornamental',nombre_cientifico:'Indet. ornamental',latitud:4.95038,longitud:-73.77830,altitud_m:2896.0,urgencia:'baja',estado:'desconocido',rol_sintropico:'ornamental',confianza:'baja',notas:'Plantas ornamentales — identificación pendiente.'},
+  {uch_id:'UCH-009',nombre_comun:'Mora silvestre / Rosa',nombre_cientifico:'Rubus sp. / Rosa sp.',latitud:4.95041,longitud:-73.77835,altitud_m:2896.5,urgencia:'media',estado:'sano',rol_sintropico:'seto_vivo',confianza:'media',notas:'Cobertura densa. Útil como seto vivo.'},
+  {uch_id:'UCH-010',nombre_comun:'Aliso andino',nombre_cientifico:'Alnus acuminata',latitud:4.95044,longitud:-73.77840,altitud_m:2897.0,urgencia:'baja',estado:'sano',rol_sintropico:'fijador_nitrogeno',confianza:'media',notas:'Nativo. Fija nitrógeno. Excelente para sistema sintrópico.'},
+  {uch_id:'UCH-011',nombre_comun:'Eucalipto + otros',nombre_cientifico:'Eucalyptus globulus + indet.',latitud:4.95047,longitud:-73.77845,altitud_m:2897.5,urgencia:'media',estado:'sano',rol_sintropico:'dosel',confianza:'baja',notas:'Eucalipto grande. Evaluar poda o manejo sintrópico.'},
+  {uch_id:'UCH-012',nombre_comun:'Ciprés con posible muérdago',nombre_cientifico:'Cupressus lusitanica + Psittacanthus sp.?',latitud:4.95050,longitud:-73.77850,altitud_m:2898.0,urgencia:'alta',estado:'enfermo',rol_sintropico:'dosel',confianza:'media',notas:'ALERTA: Coloración rosada-lavanda en copa. Posible muérdago severo. Inspección inmediata.'},
+  {uch_id:'UCH-013',nombre_comun:'Cedro andino / Nogal',nombre_cientifico:'Cedrela montana / Juglans neotropica',latitud:4.95053,longitud:-73.77855,altitud_m:2898.5,urgencia:'media',estado:'desconocido',rol_sintropico:'dosel',confianza:'baja',notas:'POSIBLE ESPECIE AMENAZADA. Si es Cedrela montana (VU) o Juglans neotropica (EN), registrar ante MADS.'},
+  {uch_id:'UCH-014',nombre_comun:'Aguacatillo / Laurel de cera',nombre_cientifico:'Persea sp. / Myrica pubescens',latitud:4.95056,longitud:-73.77860,altitud_m:2899.0,urgencia:'baja',estado:'sano',rol_sintropico:'frutal_nativo',confianza:'baja',notas:'Nativa. Importante para fauna. Mantener.'},
+];
+
+// ═══════════════════════════════
+//  AUTH
+// ═══════════════════════════════
+auth.onAuthStateChanged(user => {
+  if (user) {
+    currentUser = user;
+    document.getElementById('screen-login').style.display = 'none';
+    document.getElementById('app').classList.add('visible');
+    setTimeout(initMap, 80);
+    loadData();
+  } else {
+    currentUser = null;
+    document.getElementById('screen-login').style.display = 'flex';
+    document.getElementById('app').classList.remove('visible');
+  }
+});
+
+function doLogin() {
+  const email = document.getElementById('login-email').value.trim();
+  const pass  = document.getElementById('login-password').value;
+  document.getElementById('login-err').textContent = '';
+  auth.signInWithEmailAndPassword(email, pass)
+    .catch(() => { document.getElementById('login-err').textContent = 'Correo o contraseña incorrectos.'; });
+}
+function doLogout() { if (confirm('¿Cerrar sesión?')) auth.signOut(); }
+
+// ═══════════════════════════════
+//  DATA (tiempo real — se sincroniza entre celulares)
+// ═══════════════════════════════
+function loadData() {
+  db.collection('trees').orderBy('nombre_comun').onSnapshot(snap => {
+    trees = snap.docs.map(d => ({ id:d.id, ...d.data() }));
+    renderTrees(); updateMap();
+    if (trees.length === 0) offerSeed();
+  });
+  db.collection('tasks').orderBy('fecha_programada').onSnapshot(snap => {
+    tasks = snap.docs.map(d => ({ id:d.id, ...d.data() }));
+    renderTasks();
+    if (currentTreeId) refreshDetailTasks();
+  });
+}
+
+async function offerSeed() {
+  if (!confirm('Base de datos vacía.\n¿Importar los 14 árboles del inventario inicial?')) return;
+  const batch = db.batch();
+  const now   = firebase.firestore.FieldValue.serverTimestamp();
+  SEED.forEach(t => batch.set(db.collection('trees').doc(), { ...t, fotos:[], created_at:now, updated_at:now }));
+  await batch.commit();
+  toast('✅ 14 árboles importados');
+}
+
+// ═══════════════════════════════
+//  MAPA
+// ═══════════════════════════════
+function initMap() {
+  if (map) return;
+  map = L.map('map', { zoomControl:false }).setView([4.9503, -73.7783], 18);
+  L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { attribution:'© OpenStreetMap', maxZoom:22 }).addTo(map);
+  L.control.zoom({ position:'topright' }).addTo(map);
+  updateMap();
+}
+
+function updateMap() {
+  if (!map) return;
+  Object.values(markers).forEach(m => m.remove());
+  markers = {};
+  trees.forEach(t => {
+    if (!t.latitud || !t.longitud) return;
+    const c = {alta:'#c0392b',media:'#e67e22',baja:'#27ae60'}[t.urgencia]||'#888';
+    const icon = L.divIcon({
+      html:`<div style="width:13px;height:13px;border-radius:50%;background:${c};border:2.5px solid #fff;box-shadow:0 1px 5px rgba(0,0,0,.4)"></div>`,
+      className:'', iconSize:[13,13], iconAnchor:[6,6]
+    });
+    markers[t.id] = L.marker([t.latitud, t.longitud], { icon }).addTo(map).bindPopup(
+      `<div style="font:13px sans-serif;min-width:140px">
+        <b>${t.nombre_comun||'—'}</b><br>
+        <i style="color:#666;font-size:11px">${t.nombre_cientifico||''}</i><br>
+        <button onclick="showDetail('${t.id}')"
+          style="margin-top:8px;padding:5px 0;background:#2d5a27;color:#fff;border:none;border-radius:6px;cursor:pointer;width:100%">
+          Ver detalle ›
+        </button></div>`
+    );
+  });
+}
+
+// ═══════════════════════════════
+//  ÁRBOLES
+// ═══════════════════════════════
+function renderTrees() {
+  let list = trees.slice();
+  if (treeFilter !== 'todas') list = list.filter(t => t.urgencia === treeFilter);
+  if (treeSearch) list = list.filter(t =>
+    (t.nombre_comun||'').toLowerCase().includes(treeSearch) ||
+    (t.nombre_cientifico||'').toLowerCase().includes(treeSearch));
+  document.getElementById('tree-count').textContent = `${list.length} árbol${list.length!==1?'es':''}`;
+  const el = document.getElementById('tree-list');
+  if (!list.length) { el.innerHTML = emptyHTML('🌳','Sin resultados'); return; }
+  el.innerHTML = list.map(t => `
+    <div class="tree-card" onclick="showDetail('${t.id}')">
+      <div class="dot ${t.urgencia||'ninguna'}"></div>
+      <div class="tree-info">
+        <div class="tree-nombre">${t.nombre_comun||'Sin nombre'}</div>
+        <div class="tree-esp">${t.nombre_cientifico||'—'}</div>
+        <div class="tree-meta">${t.uch_id||''} ${t.altitud_m?'· '+t.altitud_m+' m':''}</div>
+      </div>
+      <div class="arrow">›</div>
+    </div>`).join('');
+}
+
+function setTreeFilter(f) {
+  treeFilter = f;
+  document.querySelectorAll('[data-tf]').forEach(c => c.classList.toggle('active', c.dataset.tf===f));
+  renderTrees();
+}
+
+// ═══════════════════════════════
+//  TAREAS
+// ═══════════════════════════════
+function renderTasks() {
+  let list = tasks.slice();
+  if (taskFilter==='pendientes')  list = list.filter(t => !t.completada);
+  if (taskFilter==='completadas') list = list.filter(t =>  t.completada);
+  const pending = tasks.filter(t => !t.completada).length;
+  document.getElementById('task-count').textContent =
+    `${pending} tarea${pending!==1?'s':''} pendiente${pending!==1?'s':''}`;
+  const el  = document.getElementById('task-list');
+  const hoy = new Date().toISOString().slice(0,10);
+  if (!list.length) { el.innerHTML = emptyHTML('✅', taskFilter==='pendientes'?'Sin tareas pendientes':'Sin tareas aquí'); return; }
+  el.innerHTML = list.map(t => taskCard(t,hoy)).join('');
+}
+
+function taskCard(t, hoy) {
+  const v = !t.completada && t.fecha_programada && t.fecha_programada < hoy;
+  return `<div class="task-card">
+    <div class="task-check ${t.completada?'done':''}" onclick="toggleTask('${t.id}')">${t.completada?'✓':''}</div>
+    <div class="task-body">
+      <div class="task-tipo">${tipoLabel(t.tipo)}</div>
+      <div class="task-desc">${t.descripcion||''}</div>
+      <div class="task-tree" onclick="showDetail('${t.tree_id||''}')">🌳 ${t.tree_nombre||''}</div>
+      ${t.fecha_programada?`<div class="task-fecha ${v?'vencida':''}">${v?'⚠️ ':'📅 '}${fmtDate(t.fecha_programada)}</div>`:''}
+    </div>
+    <button class="task-del" onclick="delTask('${t.id}',event)">×</button>
+  </div>`;
+}
+
+function setTaskFilter(f) {
+  taskFilter = f;
+  document.querySelectorAll('[data-taskf]').forEach(c => c.classList.toggle('active', c.dataset.taskf===f));
+  renderTasks();
+}
+
+async function toggleTask(id) {
+  const t = tasks.find(x => x.id===id); if (!t) return;
+  await db.collection('tasks').doc(id).update({
+    completada:    !t.completada,
+    completada_en: !t.completada ? firebase.firestore.FieldValue.serverTimestamp() : null
+  });
+}
+
+async function delTask(id, e) {
+  e.stopPropagation();
+  if (!confirm('¿Eliminar tarea?')) return;
+  await db.collection('tasks').doc(id).delete();
+}
+
+// ═══════════════════════════════
+//  DETALLE
+// ═══════════════════════════════
+function showDetail(treeId) {
+  currentTreeId = treeId;
+  const t = trees.find(x => x.id===treeId); if (!t) return;
+  document.getElementById('screen-detalle').classList.add('active');
+  document.getElementById('d-title').textContent    = t.nombre_comun||'Árbol';
+  document.getElementById('d-especie').textContent  = t.nombre_cientifico||'—';
+  const uEl = document.getElementById('d-urgencia');
+  uEl.textContent = t.urgencia||'—'; uEl.className = 'info-val '+(t.urgencia||'');
+  document.getElementById('d-estado').textContent   = t.estado||'—';
+  document.getElementById('d-altitud').textContent  = t.altitud_m ? t.altitud_m+' m' : '—';
+  document.getElementById('d-id').textContent       = t.uch_id||'—';
+  document.getElementById('d-rol').textContent      = (t.rol_sintropico||'—').replace(/_/g,' ');
+  document.getElementById('d-confianza').textContent= t.confianza||'—';
+  document.getElementById('d-notas').textContent    = t.notas||'Sin notas';
+  const fotos = t.fotos||[];
+  document.getElementById('d-photos').innerHTML = fotos.length
+    ? fotos.map(u=>`<img class="detail-photo" src="${u}" onclick="openPV('${u}')" loading="lazy">`).join('')
+    : '<div class="photo-empty">📷</div>';
+  refreshDetailTasks();
+}
+
+function refreshDetailTasks() {
+  if (!currentTreeId) return;
+  const hoy  = new Date().toISOString().slice(0,10);
+  const list = tasks.filter(t => t.tree_id===currentTreeId);
+  document.getElementById('d-tasks').innerHTML = list.length
+    ? list.map(t => taskCard(t,hoy)).join('')
+    : '<p style="color:var(--muted);font-size:.85rem;padding:.4rem 0">Sin tareas. Pulsa "+ Tarea" para agregar.</p>';
+}
+
+function closeDetail() {
+  document.getElementById('screen-detalle').classList.remove('active');
+  currentTreeId = null;
+}
+
+async function addPhotosToTree(event) {
+  if (!currentTreeId) return;
+  const files = Array.from(event.target.files); if (!files.length) return;
+  toast('Subiendo fotos…');
+  const urls = await uploadFiles(files, currentTreeId);
+  const t = trees.find(x => x.id===currentTreeId);
+  await db.collection('trees').doc(currentTreeId).update({
+    fotos: [...(t?.fotos||[]), ...urls],
+    updated_at: firebase.firestore.FieldValue.serverTimestamp()
+  });
+  toast(`✅ ${files.length} foto(s) guardada(s)`);
+  event.target.value='';
+  showDetail(currentTreeId);
+}
+
+async function deleteTree(treeId) {
+  if (!confirm('¿Eliminar este árbol y todas sus tareas?\nEsta acción no se puede deshacer.')) return;
+  const batch = db.batch();
+  batch.delete(db.collection('trees').doc(treeId));
+  tasks.filter(t => t.tree_id===treeId).forEach(t => batch.delete(db.collection('tasks').doc(t.id)));
+  await batch.commit();
+  closeDetail(); toast('Árbol eliminado');
+}
+
+function editTree(treeId) {
+  const t = trees.find(x => x.id===treeId); if (!t) return;
+  document.getElementById('e-id').value       = treeId;
+  document.getElementById('e-nombre').value   = t.nombre_comun||'';
+  document.getElementById('e-especie').value  = t.nombre_cientifico||'';
+  document.getElementById('e-urgencia').value = t.urgencia||'media';
+  document.getElementById('e-estado').value   = t.estado||'desconocido';
+  document.getElementById('e-rol').value      = t.rol_sintropico||'desconocido';
+  document.getElementById('e-notas').value    = t.notas||'';
+  document.getElementById('modal-edit').classList.add('active');
+}
+function closeEditModal() { document.getElementById('modal-edit').classList.remove('active'); }
+
+async function submitEdit(event) {
+  event.preventDefault();
+  const id = document.getElementById('e-id').value;
+  await db.collection('trees').doc(id).update({
+    nombre_comun:      document.getElementById('e-nombre').value.trim(),
+    nombre_cientifico: document.getElementById('e-especie').value.trim(),
+    urgencia:          document.getElementById('e-urgencia').value,
+    estado:            document.getElementById('e-estado').value,
+    rol_sintropico:    document.getElementById('e-rol').value,
+    notas:             document.getElementById('e-notas').value.trim(),
+    updated_at:        firebase.firestore.FieldValue.serverTimestamp()
+  });
+  closeEditModal(); showDetail(id); toast('✅ Árbol actualizado');
+}
+
+// ═══════════════════════════════
+//  AGREGAR ÁRBOL
+// ═══════════════════════════════
+function getGPS() {
+  const btn = document.getElementById('gps-btn');
+  btn.textContent = '⏳ Obteniendo GPS…';
+  navigator.geolocation.getCurrentPosition(
+    pos => {
+      document.getElementById('a-lat').value = pos.coords.latitude.toFixed(8);
+      document.getElementById('a-lng').value = pos.coords.longitude.toFixed(8);
+      if (pos.coords.altitude) document.getElementById('a-alt').value = pos.coords.altitude.toFixed(1);
+      btn.textContent = '✅ Ubicación capturada';
+    },
+    () => { btn.textContent = '❌ Sin señal — ingresa coordenadas manual'; },
+    { enableHighAccuracy:true, timeout:12000 }
+  );
+}
+
+function onPhotoSelect(e) { pendingFiles.push(...Array.from(e.target.files)); renderPreview(); e.target.value=''; }
+function removePhoto(i)   { pendingFiles.splice(i,1); renderPreview(); }
+function renderPreview() {
+  document.getElementById('photo-preview').innerHTML = pendingFiles.map((f,i) => `
+    <div class="photo-wrap">
+      <img class="photo-thumb" src="${URL.createObjectURL(f)}">
+      <button class="photo-rm" type="button" onclick="removePhoto(${i})">×</button>
+    </div>`).join('');
+}
+
+async function submitTree(event) {
+  event.preventDefault();
+  const btn = document.getElementById('submit-btn');
+  btn.disabled=true; btn.textContent='Guardando…';
+  try {
+    const now = firebase.firestore.FieldValue.serverTimestamp();
+    const ref = await db.collection('trees').add({
+      nombre_comun:      document.getElementById('a-nombre').value.trim(),
+      nombre_cientifico: document.getElementById('a-especie').value.trim(),
+      latitud:           parseFloat(document.getElementById('a-lat').value)||null,
+      longitud:          parseFloat(document.getElementById('a-lng').value)||null,
+      altitud_m:         parseFloat(document.getElementById('a-alt').value)||null,
+      urgencia:          document.getElementById('a-urgencia').value,
+      estado:            document.getElementById('a-estado').value,
+      rol_sintropico:    document.getElementById('a-rol').value,
+      confianza:         document.getElementById('a-confianza').value,
+      notas:             document.getElementById('a-notas').value.trim(),
+      fotos:[], created_at:now, updated_at:now
+    });
+    if (pendingFiles.length) {
+      btn.textContent = `Subiendo ${pendingFiles.length} foto(s)…`;
+      const urls = await uploadFiles(pendingFiles, ref.id);
+      await ref.update({ fotos:urls });
+    }
+    event.target.reset(); pendingFiles=[]; renderPreview();
+    document.getElementById('gps-btn').textContent='📍 Usar ubicación actual';
+    toast('✅ Árbol guardado');
+    switchTab('arboles');
+    setTimeout(()=>showDetail(ref.id), 400);
+  } catch(err) {
+    toast('Error: '+err.message);
+  } finally {
+    btn.disabled=false; btn.textContent='Guardar árbol';
+  }
+}
+
+// ═══════════════════════════════
+//  TAREAS — modal
+// ═══════════════════════════════
+function openTaskModal(treeId) {
+  const t = treeId ? trees.find(x => x.id===treeId) : null;
+  document.getElementById('t-tree-id').value            = treeId||'';
+  document.getElementById('t-tree-display').textContent = t ? t.nombre_comun : '';
+  document.getElementById('t-tree-display').style.display = t ? 'block' : 'none';
+  const sel = document.getElementById('t-tree-sel');
+  if (!t) {
+    sel.style.display='block';
+    sel.innerHTML = '<option value="">Selecciona un árbol…</option>'+
+      trees.map(x=>`<option value="${x.id}">${x.nombre_comun}</option>`).join('');
+  } else { sel.style.display='none'; }
+  document.getElementById('t-fecha').value = new Date().toISOString().slice(0,10);
+  document.getElementById('modal-task').classList.add('active');
+}
+
+function closeTaskModal() {
+  document.getElementById('modal-task').classList.remove('active');
+  document.getElementById('task-form').reset();
+}
+
+async function submitTask(event) {
+  event.preventDefault();
+  const treeId = document.getElementById('t-tree-id').value;
+  if (!treeId) { toast('Selecciona un árbol'); return; }
+  const t = trees.find(x => x.id===treeId);
+  await db.collection('tasks').add({
+    tree_id:          treeId,
+    tree_nombre:      t?.nombre_comun||'',
+    tipo:             document.getElementById('t-tipo').value,
+    descripcion:      document.getElementById('t-desc').value.trim(),
+    fecha_programada: document.getElementById('t-fecha').value,
+    notas:            document.getElementById('t-notas').value.trim(),
+    completada:       false,
+    created_at:       firebase.firestore.FieldValue.serverTimestamp(),
+    created_by:       currentUser.uid
+  });
+  closeTaskModal(); toast('✅ Tarea guardada');
+  if (currentTreeId===treeId) refreshDetailTasks();
+}
+
+// ═══════════════════════════════
+//  UTILIDADES
+// ═══════════════════════════════
+function switchTab(tab) {
+  document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+  document.getElementById('tab-'+tab).classList.add('active');
+  document.querySelector(`[data-tab="${tab}"]`).classList.add('active');
+  if (tab==='mapa') setTimeout(()=>map?.invalidateSize(), 100);
+}
+
+async function uploadFiles(files, treeId) {
+  return Promise.all(files.map(async (f,i) => {
+    const ref = storage.ref(`trees/${treeId}/${Date.now()}_${i}.jpg`);
+    await ref.put(f);
+    return ref.getDownloadURL();
+  }));
+}
+
+function openPV(url) { document.getElementById('pv-img').src=url; document.getElementById('photo-viewer').classList.add('active'); }
+function closePV()   { document.getElementById('photo-viewer').classList.remove('active'); }
+
+function toast(msg) {
+  const el=document.getElementById('toast');
+  el.textContent=msg; el.style.display='block';
+  clearTimeout(el._t); el._t=setTimeout(()=>el.style.display='none',2600);
+}
+
+function tipoLabel(t) {
+  return ({poda:'✂️ Poda',siembra:'🌱 Siembra',revision:'🔍 Revisión',tratamiento:'💊 Tratamiento',
+           fertilizacion:'🌿 Fertilización',cosecha:'🍎 Cosecha',riego:'💧 Riego',otro:'📋 Otro'})[t]||t||'Tarea';
+}
+
+function fmtDate(s) {
+  if (!s) return '';
+  const [y,m,d]=s.split('-');
+  return `${+d} ${'ene feb mar abr may jun jul ago sep oct nov dic'.split(' ')[+m-1]} ${y}`;
+}
+
+function emptyHTML(icon,msg) {
+  return `<div class="empty"><div class="empty-icon">${icon}</div><p>${msg}</p></div>`;
+}
+</script>
+</body>
+</html>
